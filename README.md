@@ -1,7 +1,7 @@
 # DeployGuard
 
 [![CI](https://github.com/outofswap/deployguard/actions/workflows/ci.yml/badge.svg)](https://github.com/outofswap/deployguard/actions/workflows/ci.yml)
-[Download v0.1.0](https://github.com/outofswap/deployguard/releases/tag/v0.1.0) · [Share a result](https://github.com/outofswap/deployguard/discussions/1)
+[Download the latest release](https://github.com/outofswap/deployguard/releases/latest) · [Share a result](https://github.com/outofswap/deployguard/discussions/1)
 
 Automatic rollback for Docker Compose using Prometheus and HTTP health checks.
 DeployGuard is a Go CLI for a single service on one host.
@@ -22,7 +22,7 @@ for your system and compare its SHA-256 digest with `SHA256SUMS` before
 extracting the binary. Alternatively, build from source with Go 1.25+.
 
 ```sh
-git clone --branch v0.1.0 --depth 1 https://github.com/outofswap/deployguard.git
+git clone --branch v0.2.0 --depth 1 https://github.com/outofswap/deployguard.git
 cd deployguard
 go install .
 deployguard deploy --help
@@ -63,6 +63,31 @@ The runner checks both the reason for rollback and the response from
 The [demo policy](demo/deployguard.yaml) requires ten requests per six-second
 window. A quiet service can trigger rollback because missing data counts
 as a failed check. Use synthetic traffic when real traffic is sparse.
+
+## Check a running service
+
+From the Compose directory, run this before building or pulling a candidate.
+
+```sh
+deployguard check --config deployguard.yaml > checks.json
+```
+
+The command inspects the current container, calls the health endpoint and
+queries each metric even if a previous check failed. It creates no tags,
+locks or containers. The terminal summary goes to stderr and JSON to stdout.
+
+| Result | Meaning |
+| --- | --- |
+| `ready` (exit 0) | One running container, HTTP 2xx and every metric within its maximum |
+| `failed` (exit 1) | At least one check failed. HTTP status 0 means no response |
+| Exit 2 | Invalid arguments or configuration |
+
+Each metric reports `ok`, `exceeded`, `no_data`, `unavailable` or `query_error`.
+Check traffic and labels for an empty vector, connectivity for an unreachable
+endpoint, and the expression or response shape for a query error. A missing
+value is omitted, never reported as zero. Relative increases are listed for
+reference and only evaluated during deployment against its baseline.
+Use `deploy --dry-run --image IMAGE` to also validate a candidate.
 
 ## Deploy a service
 

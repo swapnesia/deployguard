@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -15,7 +16,9 @@ func docker(ctx context.Context, input string, args ...string) (string, error) {
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "docker", args...)
 	cmd.Stdin = strings.NewReader(input)
-	cmd.Stderr = os.Stderr
+	if input != "" {
+		cmd.Stderr = os.Stderr
+	}
 	out, err := cmd.Output()
 	if err != nil {
 		return "", fmt.Errorf("docker %s: %w", args[0], err)
@@ -23,13 +26,15 @@ func docker(ctx context.Context, input string, args ...string) (string, error) {
 	return strings.TrimSpace(string(out)), nil
 }
 
+var errContainerCount = errors.New("expected one running container")
+
 func running(ctx context.Context, service string) (string, error) {
 	id, err := docker(ctx, "", "compose", "-f", "compose.yaml", "ps", "-q", service)
 	if err != nil {
 		return "", err
 	}
 	if len(strings.Fields(id)) != 1 {
-		return "", fmt.Errorf("expected one running container for %s", service)
+		return "", fmt.Errorf("%w for %s", errContainerCount, service)
 	}
 	return docker(ctx, "", "inspect", "--format", "{{.Image}}", id)
 }

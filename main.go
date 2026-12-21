@@ -76,7 +76,11 @@ func main() {
 		fmt.Println("deployguard", version)
 		return
 	}
+	if len(os.Args) > 1 && os.Args[1] == "check" {
+		os.Exit(checkCommand(os.Args[2:]))
+	}
 	if len(os.Args) < 2 || os.Args[1] != "deploy" {
+		fmt.Fprintln(os.Stderr, "usage: deployguard check [--config FILE]")
 		fmt.Fprintln(os.Stderr, "usage: deployguard deploy --image IMAGE [--config FILE] [--dry-run]")
 		os.Exit(2)
 	}

@@ -23,6 +23,11 @@ try:
     run("docker", "compose", "up", "-d", "--wait", "--wait-timeout", "60")
     time.sleep(12)
     original = subprocess.check_output(["docker", "compose", "ps", "-q", "api"], cwd=here)
+    check = json.loads(subprocess.check_output([str(binary), "check"], cwd=here))
+    if check["status"] != "ready" or check["metrics"]["error_percent"]["value"] != 0:
+        raise SystemExit(check)
+    if original != subprocess.check_output(["docker", "compose", "ps", "-q", "api"], cwd=here):
+        raise SystemExit("check replaced the running container")
     for mode, expected in [(["--dry-run"], "ready"), ([], "accepted")]:
         output = subprocess.check_output(
             [str(binary), "deploy", "--image", "deployguard-demo:candidate", *mode], cwd=here
