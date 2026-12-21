@@ -22,13 +22,11 @@ for your system and compare its SHA-256 digest with `SHA256SUMS` before
 extracting the binary. Alternatively, build from source with Go 1.25+.
 
 ```sh
-go install github.com/outofswap/deployguard@v0.1.0
+git clone --branch v0.1.0 --depth 1 https://github.com/outofswap/deployguard.git
+cd deployguard
+go install .
 deployguard deploy --help
 ```
-
-If the module proxy has not indexed the tag, clone it with
-`git clone --branch v0.1.0 --depth 1 https://github.com/outofswap/deployguard.git`
-and run `go install .` inside the repository.
 
 ## Run the failure drill
 
@@ -42,6 +40,7 @@ rates or download the `deployment-report` artifact.
 
 The demo requires Go 1.25+, Python 3.9+ and Docker with Compose v2.20+.
 Leave ports 18080 and 19090 free. The script builds the CLI from source.
+If you already cloned the project above, run only the last command.
 
 ```sh
 git clone https://github.com/outofswap/deployguard.git

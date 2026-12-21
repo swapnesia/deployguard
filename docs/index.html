@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DeployGuard · Automatic rollback for Docker Compose with Prometheus</title>
+<meta name="description" content="Explore a Docker Compose deployment that passed health checks but failed every order. Replay real Prometheus samples and try the rollback drill on GitHub.">
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:1120px;padding:0 5%;background:#101817;color:#f4f6ed;font:17px/1.55 system-ui,sans-serif}
+header,footer,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+header,footer{padding:24px 0}
+header{border-bottom:1px solid #40504c}
+header strong{font-size:21px;letter-spacing:-1px}
+a{color:#a1efbd;text-underline-offset:4px}
+nav a,button{padding:11px 15px;font-weight:650;font-size:15px}
+nav{justify-content:start;margin:24px 0}
+nav a:first-child{border-radius:6px;background:#a1efbd;color:#101817;text-decoration:none}
+main{padding:56px 0 24px}
+h1{letter-spacing:-.055em;font-size:clamp(39px,6vw,74px);line-height:1.03;margin:12px 0 22px}
+h2{font-size:22px;margin:0;letter-spacing:-.035em}
+p{color:#c2cfc9;max-width:690px;margin:10px 0}
+small,code,.mono,button{font-family:ui-monospace,Consolas,monospace}
+small,.mono{color:#a1efbd;letter-spacing:.06em;font-size:13px}
+section{padding:clamp(15px,3vw,32px);background:#192522;border:1px solid #3b4c47;border-radius:14px;margin-top:44px}
+.bars{display:grid;grid-template-columns:repeat(5,1fr);gap:2%;margin:26px 0 14px}
+button{background:transparent;cursor:pointer;color:#c2cfc9;border:1px solid transparent;border-radius:6px;font:14px monospace;min-width:0;padding:8px 1px}
+button:hover,button[aria-pressed=true]{border-color:#a1efbd;background:#23352f;color:white}
+button b{display:flex;align-items:end;justify-content:center;height:105px;background:linear-gradient(to top,#ff957a 0 76%,transparent 76%);color:#35170d;padding-bottom:9px;margin:4px 9%;border-radius:4px}
+button.ok b{color:#a1efbd;background:linear-gradient(to top,#a1efbd 4px,transparent 4px)}
+button span{display:block;font-size:12px;margin-top:9px}
+#detail{min-height:58px;color:#f4f6ed}
+article{margin-top:36px}
+footer{font-size:14px;border-top:1px solid #40504c}
+@media(max-width:540px){body{font-size:16px}main{padding-top:32px}button,button span{font-size:11px}nav{gap:6px}nav a{padding:10px}#detail{min-height:95px}}
+</style>
+<header><strong>DeployGuard</strong><a href="https://github.com/outofswap/deployguard">GitHub ↗</a></header>
+<main>
+<small>DOCKER COMPOSE / PROMETHEUS</small>
+<h1>Health check passed.<br>Every order failed.</h1>
+<p>DeployGuard watches real request metrics after a deployment. When the new container crosses your limits, it restores the previous image and checks that requests work again.</p>
+<nav><a href="https://github.com/outofswap/deployguard#run-the-failure-drill">Try the rollback drill</a><a href="https://github.com/outofswap/deployguard/releases/latest">Download CLI ↓</a></nav>
+<section aria-label="Recorded deployment">
+<div class="row"><h2>Failed orders</h2><span class="mono">LIMIT 2% · 3 STRIKES</span></div>
+<p>Select a sample from the Linux CI run. Times are relative to the first reading.</p>
+<div class="bars">
+<button class="ok" aria-pressed="false" data-note="The last accepted version serves HTTP 201 on /orders. DeployGuard saves its image ID.">Before<b>0%</b><span>0 s</span></button>
+<button aria-pressed="false" data-note="The new image passes /health, but /orders returns 503. This is the first breach.">Test 1<b>100%</b><span>+22 s</span></button>
+<button aria-pressed="false" data-note="The failure rate is still above 2%. A good sample here would reset the failure count.">Test 2<b>100%</b><span>+24 s</span></button>
+<button aria-pressed="true" data-note="Three failures in a row. DeployGuard rejects the release and restores the last accepted image.">Test 3<b>100%</b><span>+26 s</span></button>
+<button class="ok" aria-pressed="false" data-note="Orders return HTTP 201 again. The CLI reports rolled_back and exits with code 1 so CI flags the bad release.">After<b>0%</b><span>+48 s</span></button>
+</div>
+<p id="detail" aria-live="polite">Three failures in a row. DeployGuard rejects the release and restores the last accepted image.</p>
+<div class="row"><a href="https://github.com/outofswap/deployguard/actions/runs/50813839924">View CI run</a><a href="https://github.com/outofswap/deployguard/releases/download/v0.1.0/deployment-report.json">Raw JSON ↓</a></div>
+</section>
+<article><h2>Try it without a production server</h2>
+<p><a href="https://github.com/outofswap/deployguard/fork">Fork the project</a>, enable Actions in your fork and select <code>ci → Run workflow</code>. The demo uses a disposable Linux runner, three API images and k6 traffic. Look for HTTP 201 after the rollback.</p></article>
+<article><h2>Before you deploy</h2>
+<p>Use one container per service and test on staging first. Replacing a container can interrupt traffic. Rolling back an image cannot undo database migrations. <a href="https://github.com/outofswap/deployguard#deploy-a-service">Configure a dry run</a>.</p></article>
+</main>
+<footer><span>DeployGuard · MIT</span><a href="https://github.com/outofswap/deployguard/discussions/1">Share your result</a><a href="https://github.com/outofswap/deployguard/issues/new?template=bug.md">Report a bug</a></footer>
+<script>
+const samples = document.querySelectorAll('.bars button')
+for (const sample of samples) {
+  sample.addEventListener('click', () => {
+    for (const item of samples) item.setAttribute('aria-pressed', String(item === sample))
+    document.getElementById('detail').textContent = sample.dataset.note
+  })
+}
+</script>
+</html>
