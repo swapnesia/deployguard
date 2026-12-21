@@ -1,0 +1,44 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"os"
+	"os/exec"
+	"strings"
+	"time"
+)
+
+func docker(ctx context.Context, input string, args ...string) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "docker", args...)
+	cmd.Stdin = strings.NewReader(input)
+	cmd.Stderr = os.Stderr
+	out, err := cmd.Output()
+	if err != nil {
+		return "", fmt.Errorf("docker %s: %w", args[0], err)
+	}
+	return strings.TrimSpace(string(out)), nil
+}
+
+func running(ctx context.Context, service string) (string, error) {
+	id, err := docker(ctx, "", "compose", "-f", "compose.yaml", "ps", "-q", service)
+	if err != nil {
+		return "", err
+	}
+	if len(strings.Fields(id)) != 1 {
+		return "", fmt.Errorf("expected one running container for %s", service)
+	}
+	return docker(ctx, "", "inspect", "--format", "{{.Image}}", id)
+}
+
+func apply(ctx context.Context, service, image string) error {
+	override, err := json.Marshal(map[string]any{"services": map[string]any{service: map[string]string{"image": image}}})
+	if err != nil {
+		return err
+	}
+	_, err = docker(ctx, string(override), "compose", "-f", "compose.yaml", "-f", "-", "up", "-d", "--no-deps", "--no-build", "--pull", "never", "--wait", "--wait-timeout", "45", service)
+	return err
+}

@@ -1,0 +1,5 @@
+/deployguard
+/deployguard.exe
+.deployguard.lock
+report.json
+.env
