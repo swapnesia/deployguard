@@ -108,3 +108,36 @@ func TestAmbiguousMetrics(t *testing.T) {
 		}
 	}
 }
+
+func TestRollbackOnStartError(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
+	defer server.Close()
+	c := config{Health: server.URL, Samples: 1, Failures: 1}
+	r := report{Image: "candidate", Previous: "stable"}
+	start := errors.New("container failed to start")
+	restore := errors.New("original image unavailable")
+	var switches []string
+	err := r.deploy(t.Context(), c, func(ctx context.Context, image string) error {
+		switches = append(switches, image)
+		if image == "candidate" {
+			return start
+		}
+		return restore
+	})
+	if !errors.Is(err, start) || !errors.Is(err, restore) || r.Status != "rollback_failed" || !slices.Equal(switches, []string{"candidate", "stable"}) {
+		t.Fatalf("%v: %s, %v", switches, r.Status, err)
+	}
+}
+
+func TestExclusiveDeployment(t *testing.T) {
+	t.Chdir(t.TempDir())
+	if err := os.WriteFile(".deployguard.lock", []byte("busy"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := run(t.Context(), config{}, &report{}, false); !errors.Is(err, os.ErrExist) {
+		t.Fatalf("lock error: %v", err)
+	}
+	if b, err := os.ReadFile(".deployguard.lock"); err != nil || string(b) != "busy" {
+		t.Fatal("another deployment's lock was modified")
+	}
+}

@@ -34,11 +34,17 @@ func running(ctx context.Context, service string) (string, error) {
 	return docker(ctx, "", "inspect", "--format", "{{.Image}}", id)
 }
 
-func apply(ctx context.Context, service, image string) error {
+func composeImage(ctx context.Context, service, image string, validate bool) error {
 	override, err := json.Marshal(map[string]any{"services": map[string]any{service: map[string]string{"image": image}}})
 	if err != nil {
 		return err
 	}
-	_, err = docker(ctx, string(override), "compose", "-f", "compose.yaml", "-f", "-", "up", "-d", "--no-deps", "--no-build", "--pull", "never", "--wait", "--wait-timeout", "45", service)
+	args := []string{"compose", "-f", "compose.yaml", "-f", "-"}
+	if validate {
+		args = append(args, "config", "--quiet")
+	} else {
+		args = append(args, "up", "-d", "--no-deps", "--no-build", "--pull", "never", "--wait", "--wait-timeout", "45", service)
+	}
+	_, err = docker(ctx, string(override), args...)
 	return err
 }

@@ -14,7 +14,9 @@ container can interrupt requests. Test on staging first.
 
 ## Install
 
-With Go 1.25+ and your Go bin directory on PATH, install the development build.
+Download a [release archive](https://github.com/outofswap/deployguard/releases)
+for your system and compare its SHA-256 digest with `SHA256SUMS` before
+extracting the binary. Alternatively, build from source with Go 1.25+.
 
 ```sh
 go install github.com/outofswap/deployguard@main
@@ -34,16 +36,17 @@ cd deployguard
 python3 demo/run.py
 ```
 
-On Windows use `python demo/run.py`. The drill builds two local images, starts
-the `deployguard-demo` stack and removes its containers and volumes on exit.
+On Windows use `python demo/run.py`. The drill builds three local images, starts
+an isolated Compose project and removes its containers and volumes on exit.
 The runner checks both the reason for rollback and the response from
 `/orders`. Inspect the measurements in `demo/report.json` after the run.
 
 | Expected phase | Health endpoint | Orders under k6 load | Decision |
 | --- | --- | --- | --- |
-| Baseline | 200 | 200 | Save the running image ID |
+| Dry run | 200 | 200 | Validate the baseline without replacing the container |
+| Healthy release | 200 | 201 | Accept after five checks |
 | Candidate | 200 | 503 | Roll back after three failures above 2% |
-| Recovery | 200 | 200 | Report `rolled_back` |
+| Recovery | 200 | 201 | Verify the last accepted release and report `rolled_back` |
 
 The [demo policy](demo/deployguard.yaml) requires ten requests per six-second
 window. A quiet service can trigger rollback because missing data counts
@@ -74,8 +77,12 @@ metrics:
 
 ```sh
 docker pull registry.example.com/api:1.4.2
+deployguard deploy --dry-run --image registry.example.com/api:1.4.2
 deployguard deploy --image registry.example.com/api:1.4.2 > report.json
 ```
+
+The dry run inspects local images, validates the merged Compose configuration
+and samples health and metrics. It cannot predict whether the new image will start.
 
 The service must have one running container. DeployGuard tags its image by
 ID before replacing it. Compose receives an in-memory override and starts
@@ -99,6 +106,7 @@ acceptance.** A later plain `docker compose up` uses the image in your file.
 
 | JSON status | Exit | Meaning |
 | --- | ---: | --- |
+| `ready` | 0 | Dry run passed |
 | `accepted` | 0 | Candidate passed |
 | `aborted` | 1 | Preflight failed |
 | `rolled_back` | 1 | Candidate rejected and recovery verified |
@@ -120,3 +128,12 @@ only restores the image. Database changes must remain backward compatible.
 The rollout logic lives in [deploy.go](deploy.go),
 Docker commands in [compose.go](compose.go) and HTTP checks in
 [monitor.go](monitor.go).
+
+## Feedback
+
+Trying this on a VPS? [Share a field report](https://github.com/outofswap/deployguard/issues/new?template=field-report.md)
+after a dry run or staging deployment. Include what you expected, what occurred
+and the smallest change that would make the tool useful for your next release.
+Remove internal hostnames, credentials and customer data.
+
+[MIT license](LICENSE)
