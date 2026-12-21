@@ -1,18 +1,37 @@
 # DeployGuard
 
-Deploy one Docker Compose service and roll back if real requests start failing.
+Automatic rollback for Docker Compose using Prometheus and HTTP health checks.
+DeployGuard is a Go CLI for a single service on one host.
 
-The demo ships an API that returns `200` on `/health` and `503` on `/orders`.
-k6 calls the orders endpoint while Prometheus tracks the failure rate.
-DeployGuard samples it three times, restores the previous image, then checks recovery.
+**What if `/health` returns 200 but `/orders` returns 503?** The container
+can pass its health check while customers lose every request. DeployGuard
+compares a candidate with the running version, restores the previous image
+when a threshold trips and exits with code 1 so the pipeline fails.
+
+Use it when you have a Compose service, a Prometheus endpoint and enough
+traffic to measure errors or latency during a release. Replacing a single
+container can interrupt requests. Test on staging first.
+
+## Install
+
+With Go 1.25+ and your Go bin directory on PATH, install the development build.
+
+```sh
+go install github.com/outofswap/deployguard@main
+deployguard deploy --help
+```
+
+For repeatable builds, replace `main` with a reviewed commit SHA.
 
 ## Run the failure drill
 
-Install Go 1.25+, Python 3.9+ and Docker with Compose v2.20+.
-Run from the repository root with ports 18080 and 19090 free.
+The demo requires Go 1.25+, Python 3.9+ and Docker with Compose v2.20+.
+Leave ports 18080 and 19090 free. The script builds the CLI from source.
 
 ```sh
-make demo
+git clone https://github.com/outofswap/deployguard.git
+cd deployguard
+python3 demo/run.py
 ```
 
 On Windows use `python demo/run.py`. The drill builds two local images, starts
@@ -20,9 +39,19 @@ the `deployguard-demo` stack and removes its containers and volumes on exit.
 The runner checks both the reason for rollback and the response from
 `/orders`. Inspect the measurements in `demo/report.json` after the run.
 
+| Expected phase | Health endpoint | Orders under k6 load | Decision |
+| --- | --- | --- | --- |
+| Baseline | 200 | 200 | Save the running image ID |
+| Candidate | 200 | 503 | Roll back after three failures above 2% |
+| Recovery | 200 | 200 | Report `rolled_back` |
+
+The [demo policy](demo/deployguard.yaml) requires ten requests per six-second
+window. A quiet service can trigger rollback because missing data counts
+as a failed check. Use synthetic traffic when real traffic is sparse.
+
 ## Deploy a service
 
-Build the binary with `go build -o deployguard .`. Run it from a directory
+Run the installed CLI from a directory
 containing `compose.yaml` and a `deployguard.yaml` like this one.
 
 ```yaml
@@ -87,7 +116,7 @@ only restores the image. Database changes must remain backward compatible.
 
 ## Development
 
-`go test ./...` runs without Docker. CI also runs the failure drill and
-uploads the JSON report. The rollout logic lives in [deploy.go](deploy.go),
+`go test ./...` runs without Docker. Run `make demo` for the container drill.
+The rollout logic lives in [deploy.go](deploy.go),
 Docker commands in [compose.go](compose.go) and HTTP checks in
 [monitor.go](monitor.go).
