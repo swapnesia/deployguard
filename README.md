@@ -82,6 +82,10 @@ locks or containers. The terminal summary goes to stderr and JSON to stdout.
 | `failed` (exit 1) | At least one check failed. HTTP status 0 means no response |
 | Exit 2 | Invalid arguments or configuration |
 
+If Compose reports `engine_unavailable`, check `docker version` and start the
+Docker engine. The Docker probe has a ten-second timeout. HTTP and metric
+checks still run if Docker is offline.
+
 Each metric reports `ok`, `exceeded`, `no_data`, `unavailable` or `query_error`.
 Check traffic and labels for an empty vector, connectivity for an unreachable
 endpoint, and the expression or response shape for a query error. A missing

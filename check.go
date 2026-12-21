@@ -28,6 +28,16 @@ type diagnosis struct {
 	Metrics map[string]metricCheck `json:"metrics"`
 }
 
+var errEngine = errors.New("Docker engine unavailable")
+
+func inspectService(ctx context.Context, service string) (string, error) {
+	version, err := docker(ctx, "", "version", "--format", "{{.Server.Version}}")
+	if err != nil || version == "" {
+		return "", errEngine
+	}
+	return running(ctx, service)
+}
+
 func diagnose(ctx context.Context, c config, inspect func(context.Context, string) (string, error)) diagnosis {
 	d := diagnosis{Service: c.Service, Status: "ready", Compose: "running", Metrics: make(map[string]metricCheck)}
 	probe, cancel := context.WithTimeout(ctx, 10*time.Second)
@@ -38,6 +48,8 @@ func diagnose(ctx context.Context, c config, inspect func(context.Context, strin
 		d.Compose = "error"
 		if errors.Is(err, errContainerCount) {
 			d.Compose = "expected_one_running_container"
+		} else if errors.Is(err, errEngine) {
+			d.Compose = "engine_unavailable"
 		}
 	}
 	fmt.Fprintln(os.Stderr, "compose", c.Service, d.Compose)
@@ -90,7 +102,7 @@ func checkCommand(args []string) int {
 		fmt.Fprintln(os.Stderr, "Cannot read configuration. Check the YAML fields, endpoints and thresholds.")
 		return 2
 	}
-	d := diagnose(context.Background(), c, running)
+	d := diagnose(context.Background(), c, inspectService)
 	if err := json.NewEncoder(os.Stdout).Encode(d); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
