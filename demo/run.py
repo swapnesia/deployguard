@@ -46,5 +46,12 @@ try:
         if response.status != 201:
             raise SystemExit("orders did not recover")
     print("Verified dry run, acceptance, three failing samples and recovery to HTTP 201.")
+    if os.getenv("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+            print("## Rollback verified\n\nDry run preserved the container. The last accepted image served HTTP 201 after rollback.\n", file=summary)
+            print("| Phase | Errors |\n| --- | ---: |", file=summary)
+            for sample in report["samples"]:
+                print(f"| {sample['phase']} | {sample['values']['error_percent']:.1f}% |", file=summary)
+            print("\n[Share your result](https://github.com/outofswap/deployguard/discussions/1) · [Report a bug](https://github.com/outofswap/deployguard/issues/new?template=bug.md)", file=summary)
 finally:
     run("docker", "compose", "down", "-v")

@@ -1,5 +1,8 @@
 # DeployGuard
 
+[![CI](https://github.com/outofswap/deployguard/actions/workflows/ci.yml/badge.svg)](https://github.com/outofswap/deployguard/actions/workflows/ci.yml)
+[Download v0.1.0](https://github.com/outofswap/deployguard/releases/tag/v0.1.0) · [Share a result](https://github.com/outofswap/deployguard/discussions/1)
+
 Automatic rollback for Docker Compose using Prometheus and HTTP health checks.
 DeployGuard is a Go CLI for a single service on one host.
 
@@ -19,13 +22,23 @@ for your system and compare its SHA-256 digest with `SHA256SUMS` before
 extracting the binary. Alternatively, build from source with Go 1.25+.
 
 ```sh
-go install github.com/outofswap/deployguard@main
+go install github.com/outofswap/deployguard@v0.1.0
 deployguard deploy --help
 ```
 
-For repeatable builds, replace `main` with a reviewed commit SHA.
+If the module proxy has not indexed the tag, clone it with
+`git clone --branch v0.1.0 --depth 1 https://github.com/outofswap/deployguard.git`
+and run `go install .` inside the repository.
 
 ## Run the failure drill
+
+**Without local Docker** — [fork the repository](https://github.com/outofswap/deployguard/fork),
+open **Actions** in your fork, enable workflows if needed, select **ci**
+and click **Run workflow** on `main`. The job uses a GitHub-hosted Linux runner
+and requires no deployment credentials. Open the run summary for the error
+rates or download the `deployment-report` artifact.
+
+**On your machine**
 
 The demo requires Go 1.25+, Python 3.9+ and Docker with Compose v2.20+.
 Leave ports 18080 and 19090 free. The script builds the CLI from source.
@@ -130,6 +143,9 @@ Docker commands in [compose.go](compose.go) and HTTP checks in
 [monitor.go](monitor.go).
 
 ## Feedback
+
+[Share your result in Discussions](https://github.com/outofswap/deployguard/discussions/1).
+Did the service recover to HTTP 201? If the drill stopped, which step failed?
 
 Trying this on a VPS? [Share a field report](https://github.com/outofswap/deployguard/issues/new?template=field-report.md)
 after a dry run or staging deployment. Include what you expected, what occurred
