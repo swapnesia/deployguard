@@ -16,6 +16,8 @@ container can interrupt requests. Test on staging first.
 
 ## Install
 
+On Windows, run `Get-FileHash .\deployguard_*_windows_amd64.zip -Algorithm SHA256` in the download folder and compare the hash with the matching entry in `SHA256SUMS`.
+
 Download a [release archive](https://github.com/swapnesia/deployguard/releases)
 for your system and compare its SHA-256 digest with `SHA256SUMS` before
 extracting the binary. Alternatively, build from source with Go 1.25+.
