@@ -33,12 +33,12 @@ article{margin-top:36px}
 footer{font-size:14px;border-top:1px solid #40504c}
 @media(max-width:540px){body{font-size:16px}main{padding-top:32px}button,button span{font-size:11px}nav{gap:6px}nav a{padding:10px}#detail{min-height:95px}}
 </style>
-<header><strong>DeployGuard</strong><a href="https://github.com/outofswap/deployguard">GitHub ↗</a></header>
+<header><strong>DeployGuard</strong><a href="https://github.com/swapnesia/deployguard">GitHub ↗</a></header>
 <main>
 <small>DOCKER COMPOSE / PROMETHEUS</small>
 <h1>Health check passed.<br>Every order failed.</h1>
 <p>DeployGuard watches real request metrics after a deployment. When the new container crosses your limits, it restores the previous image and checks that requests work again.</p>
-<nav><a href="https://github.com/outofswap/deployguard#run-the-failure-drill">Try the rollback drill</a><a href="https://github.com/outofswap/deployguard/releases/latest">Download CLI ↓</a></nav>
+<nav><a href="https://github.com/swapnesia/deployguard#run-the-failure-drill">Try the rollback drill</a><a href="https://github.com/swapnesia/deployguard/releases/latest">Download CLI ↓</a></nav>
 <section aria-label="Recorded deployment">
 <div class="row"><h2>Failed orders</h2><span class="mono">LIMIT 2% · 3 STRIKES</span></div>
 <p>Select a sample from the Linux CI run. Times are relative to the first reading.</p>
@@ -50,14 +50,14 @@ footer{font-size:14px;border-top:1px solid #40504c}
 <button class="ok" aria-pressed="false" data-note="Orders return HTTP 201 again. The CLI reports rolled_back and exits with code 1 so CI flags the bad release.">After<b>0%</b><span>+48 s</span></button>
 </div>
 <p id="detail" aria-live="polite">Three failures in a row. DeployGuard rejects the release and restores the last accepted image.</p>
-<div class="row"><a href="https://github.com/outofswap/deployguard/actions/runs/50813839924">View CI run</a><a href="https://github.com/outofswap/deployguard/releases/download/v0.1.0/deployment-report.json">Raw JSON ↓</a></div>
+<div class="row"><a href="https://github.com/swapnesia/deployguard/actions/workflows/ci.yml">View CI runs</a><a href="./deployment-report.json">Raw JSON ↓</a></div>
 </section>
 <article><h2>Try it without a production server</h2>
-<p><a href="https://github.com/outofswap/deployguard/fork">Fork the project</a>, enable Actions in your fork and select <code>ci → Run workflow</code>. The demo uses a disposable Linux runner, three API images and k6 traffic. Look for HTTP 201 after the rollback.</p></article>
+<p><a href="https://github.com/swapnesia/deployguard/fork">Fork the project</a>, enable Actions in your fork and select <code>ci → Run workflow</code>. The demo uses a disposable Linux runner, three API images and k6 traffic. Look for HTTP 201 after the rollback.</p></article>
 <article><h2>Before you deploy</h2>
-<p>Use one container per service and test on staging first. Replacing a container can interrupt traffic. Rolling back an image cannot undo database migrations. <a href="https://github.com/outofswap/deployguard#deploy-a-service">Configure a dry run</a>.</p></article>
+<p>Use one container per service and test on staging first. Replacing a container can interrupt traffic. Rolling back an image cannot undo database migrations. <a href="https://github.com/swapnesia/deployguard#deploy-a-service">Configure a dry run</a>.</p></article>
 </main>
-<footer><span>DeployGuard · MIT</span><a href="https://github.com/outofswap/deployguard/discussions/1">Share your result</a><a href="https://github.com/outofswap/deployguard/issues/new?template=bug.md">Report a bug</a></footer>
+<footer><span>DeployGuard · MIT</span><a href="https://github.com/swapnesia/deployguard/discussions">Share your result</a><a href="https://github.com/swapnesia/deployguard/issues/new?template=bug.md">Report a bug</a></footer>
 <script>
 const samples = document.querySelectorAll('.bars button')
 for (const sample of samples) {

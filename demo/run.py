@@ -57,6 +57,6 @@ try:
             print("| Phase | Errors |\n| --- | ---: |", file=summary)
             for sample in report["samples"]:
                 print(f"| {sample['phase']} | {sample['values']['error_percent']:.1f}% |", file=summary)
-            print("\n[Share your result](https://github.com/outofswap/deployguard/discussions/1) · [Report a bug](https://github.com/outofswap/deployguard/issues/new?template=bug.md)", file=summary)
+            print("\n[Share your result](https://github.com/swapnesia/deployguard/discussions) · [Report a bug](https://github.com/swapnesia/deployguard/issues/new?template=bug.md)", file=summary)
 finally:
     run("docker", "compose", "down", "-v")

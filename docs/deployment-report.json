@@ -1,0 +1,47 @@
+{
+  "service": "api",
+  "image": "deployguard-demo:broken",
+  "previous": "deployguard/rollback:ddb1d1eb10a8dc433d7d6d379710b9fc94b029f9aa0349a34315f246f859187f",
+  "status": "rolled_back",
+  "error": "error_percent: 100 exceeds 2",
+  "samples": [
+    {
+      "phase": "baseline",
+      "at": "2026-12-21T13:44:47.398442347Z",
+      "values": {
+        "error_percent": 0
+      }
+    },
+    {
+      "phase": "candidate",
+      "at": "2026-12-21T13:45:09.430368436Z",
+      "values": {
+        "error_percent": 100
+      },
+      "error": "error_percent: 100 exceeds 2"
+    },
+    {
+      "phase": "candidate",
+      "at": "2026-12-21T13:45:11.433308066Z",
+      "values": {
+        "error_percent": 100
+      },
+      "error": "error_percent: 100 exceeds 2"
+    },
+    {
+      "phase": "candidate",
+      "at": "2026-12-21T13:45:13.437858955Z",
+      "values": {
+        "error_percent": 100
+      },
+      "error": "error_percent: 100 exceeds 2"
+    },
+    {
+      "phase": "recovery",
+      "at": "2026-12-21T13:45:35.73448714Z",
+      "values": {
+        "error_percent": 0
+      }
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-module github.com/outofswap/deployguard
+module github.com/swapnesia/deployguard
 
 go 1.25.0
 

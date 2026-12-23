@@ -1,7 +1,7 @@
 # DeployGuard
 
-[![CI](https://github.com/outofswap/deployguard/actions/workflows/ci.yml/badge.svg)](https://github.com/outofswap/deployguard/actions/workflows/ci.yml)
-[Download the latest release](https://github.com/outofswap/deployguard/releases/latest) · [Share a result](https://github.com/outofswap/deployguard/discussions/1)
+[![CI](https://github.com/swapnesia/deployguard/actions/workflows/ci.yml/badge.svg)](https://github.com/swapnesia/deployguard/actions/workflows/ci.yml)
+[Interactive demo](https://swapnesia.github.io/deployguard/) · [Download the latest release](https://github.com/swapnesia/deployguard/releases/latest) · [Share a result](https://github.com/swapnesia/deployguard/discussions)
 
 Automatic rollback for Docker Compose using Prometheus and HTTP health checks.
 DeployGuard is a Go CLI for a single service on one host.
@@ -17,12 +17,12 @@ container can interrupt requests. Test on staging first.
 
 ## Install
 
-Download a [release archive](https://github.com/outofswap/deployguard/releases)
+Download a [release archive](https://github.com/swapnesia/deployguard/releases)
 for your system and compare its SHA-256 digest with `SHA256SUMS` before
 extracting the binary. Alternatively, build from source with Go 1.25+.
 
 ```sh
-git clone --branch v0.2.0 --depth 1 https://github.com/outofswap/deployguard.git
+git clone --branch v0.2.1 --depth 1 https://github.com/swapnesia/deployguard.git
 cd deployguard
 go install .
 deployguard deploy --help
@@ -30,7 +30,7 @@ deployguard deploy --help
 
 ## Run the failure drill
 
-**Without local Docker** — [fork the repository](https://github.com/outofswap/deployguard/fork),
+**Without local Docker** — [fork the repository](https://github.com/swapnesia/deployguard/fork),
 open **Actions** in your fork, enable workflows if needed, select **ci**
 and click **Run workflow** on `main`. The job uses a GitHub-hosted Linux runner
 and requires no deployment credentials. Open the run summary for the error
@@ -43,7 +43,7 @@ Leave ports 18080 and 19090 free. The script builds the CLI from source.
 If you already cloned the project above, run only the last command.
 
 ```sh
-git clone https://github.com/outofswap/deployguard.git
+git clone https://github.com/swapnesia/deployguard.git
 cd deployguard
 python3 demo/run.py
 ```
@@ -172,10 +172,10 @@ Docker commands in [compose.go](compose.go) and HTTP checks in
 
 ## Feedback
 
-[Share your result in Discussions](https://github.com/outofswap/deployguard/discussions/1).
+[Share your result in Discussions](https://github.com/swapnesia/deployguard/discussions).
 Did the service recover to HTTP 201? If the drill stopped, which step failed?
 
-Trying this on a VPS? [Share a field report](https://github.com/outofswap/deployguard/issues/new?template=field-report.md)
+Trying this on a VPS? [Share a field report](https://github.com/swapnesia/deployguard/issues/new?template=field-report.md)
 after a dry run or staging deployment. Include what you expected, what occurred
 and the smallest change that would make the tool useful for your next release.
 Remove internal hostnames, credentials and customer data.
