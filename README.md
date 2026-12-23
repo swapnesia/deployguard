@@ -1,6 +1,5 @@
 # DeployGuard
 
-[![CI](https://github.com/swapnesia/deployguard/actions/workflows/ci.yml/badge.svg)](https://github.com/swapnesia/deployguard/actions/workflows/ci.yml)
 [Interactive demo](https://swapnesia.github.io/deployguard/) · [Download the latest release](https://github.com/swapnesia/deployguard/releases/latest) · [Share a result](https://github.com/swapnesia/deployguard/discussions)
 
 Automatic rollback for Docker Compose using Prometheus and HTTP health checks.
@@ -31,7 +30,8 @@ deployguard deploy --help
 ## Run the failure drill
 
 **Without local Docker** — [fork the repository](https://github.com/swapnesia/deployguard/fork),
-open **Actions** in your fork, enable workflows if needed, select **ci**
+move [.github/ci.yml](.github/ci.yml) to .github/workflows/ci.yml in your fork,
+commit the change, open **Actions**, enable workflows if needed, select **ci**
 and click **Run workflow** on `main`. The job uses a GitHub-hosted Linux runner
 and requires no deployment credentials. Open the run summary for the error
 rates or download the `deployment-report` artifact.
