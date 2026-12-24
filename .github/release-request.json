@@ -2,5 +2,5 @@
   "repository": "swapnesia/deployguard",
   "previous_version": "0.2.1",
   "version": "0.2.2",
-  "notes": "Fix Prometheus query URLs behind reverse proxies by preserving base path prefixes and parameters. Reject malformed parameters, fragments and fixed timestamps before checking or deploying."
+  "notes": "Fix Prometheus query URLs behind reverse proxies by preserving base path prefixes and parameters. Reject malformed parameters, fragments and fixed timestamps before checking or deploying. Includes binaries for Linux, Windows and both macOS architectures."
 }
