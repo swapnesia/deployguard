@@ -30,8 +30,34 @@ func get(ctx context.Context, addr string) (*http.Response, error) {
 	return resp, nil
 }
 
+func prometheusURL(endpoint, expr string) (string, error) {
+	u, err := endpointURL(endpoint)
+	if err != nil {
+		return "", fmt.Errorf("Prometheus: %w", err)
+	}
+	if strings.Contains(endpoint, "#") {
+		return "", errors.New("Prometheus endpoint cannot include a fragment")
+	}
+	params, err := url.ParseQuery(u.RawQuery)
+	if err != nil {
+		return "", errors.New("Prometheus endpoint has malformed query parameters")
+	}
+	if params.Has("time") {
+		return "", errors.New("Prometheus endpoint cannot pin the query time")
+	}
+	params.Set("query", expr)
+	// Preserve the escaped mount prefix, including encoded slashes.
+	u.RawPath = strings.TrimRight(u.EscapedPath(), "/") + "/api/v1/query"
+	u.Path, _ = url.PathUnescape(u.RawPath)
+	u.RawQuery = params.Encode()
+	return u.String(), nil
+}
+
 func query(ctx context.Context, endpoint, expr string) (float64, error) {
-	addr := strings.TrimRight(endpoint, "/") + "/api/v1/query?query=" + url.QueryEscape(expr)
+	addr, err := prometheusURL(endpoint, expr)
+	if err != nil {
+		return 0, err
+	}
 	resp, err := get(ctx, addr)
 	if err != nil {
 		return 0, err

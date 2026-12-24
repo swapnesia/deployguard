@@ -1,0 +1,242 @@
+name: Portfolio release
+on:
+  push:
+    branches: [main]
+    paths: [.github/release-request.json]
+
+permissions: {}
+
+concurrency:
+  group: portfolio-release-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'swapnesia/deployguard' || github.repository == 'swapnesia/flagcheck'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    permissions:
+      contents: read
+    outputs:
+      release: ${{ steps.plan.outputs.release }}
+      version: ${{ steps.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        if: github.repository == 'swapnesia/flagcheck'
+        with:
+          node-version: '24'
+      - id: plan
+        run: |
+          mkdir "$RUNNER_TEMP/release"
+          python3 - <<'PY'
+          import json, os, re, subprocess
+          from pathlib import Path
+          repo = os.environ["GITHUB_REPOSITORY"]
+          path = ".github/release-request.json"
+          change = subprocess.check_output(["git", "diff", "HEAD^", "HEAD", "--", path], text=True)
+          assert change and len(subprocess.check_output(["git", "rev-list", "--parents", "-n", "1", "HEAD"]).split()) == 2
+          request = json.loads(Path(path).read_text())
+          assert set(request) == {"repository", "version", "previous_version", "notes"}
+          assert request["repository"] == repo
+          version = request["version"]
+          prev = request["previous_version"]
+          fmt = r"(?:0|[1-9][0-9]{0,3})\.(?:0|[1-9][0-9]{0,3})\.(?:0|[1-9][0-9]{0,3})"
+          assert all(re.fullmatch(fmt, s) for s in (prev, version))
+          assert tuple(map(int, version.split("."))) > tuple(map(int, prev.split(".")))
+          subprocess.run(["git", "merge-base", "--is-ancestor", f"refs/tags/v{prev}", "HEAD^"], check=True)
+          assert subprocess.run(["git", "show-ref", "--verify", "--quiet", f"refs/tags/v{version}"]).returncode == 1
+          assert f"## [{version}]" in Path("CHANGELOG.md").read_text()
+          notes = request["notes"].strip()
+          assert 20 <= len(notes) <= 2000
+          assert all((c.isprintable() or c == "\n") and c not in "<>@" for c in notes)
+          (Path(os.environ["RUNNER_TEMP"]) / "release/release-notes.txt").write_text(notes + "\n")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              print(f"release=true\nversion={version}", file=out)
+          PY
+      - name: Test and package release
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          go vet ./...
+          go test -race ./...
+          if [ "$GITHUB_REPOSITORY" = swapnesia/flagcheck ]; then
+            go build -o flagcheck .
+            node --test vscode/test.js
+            bash -n integrations/flagcheck.bash
+            test "$(node -p 'require("./vscode/package.json").version')" = "$VERSION"
+            mkdir -p dist
+            (cd vscode && npx --yes @vscode/vsce@4.1.1 package --no-dependencies --allow-missing-repository -o "$GITHUB_WORKSPACE/dist/flagcheck-$VERSION.vsix")
+            python3 scripts/package.py "v$VERSION"
+            cp dist/*.tar.gz dist/*.zip dist/*.vsix dist/SHA256SUMS "$RUNNER_TEMP/release/"
+          else
+            python3 demo/run.py
+            bash .github/package-release.sh deployguard "v$VERSION" "$RUNNER_TEMP/release"
+          fi
+          (
+            cd "$RUNNER_TEMP/release"
+            sha256sum --check SHA256SUMS
+            project="${GITHUB_REPOSITORY#*/}"
+            tar -xzf "${project}_v${VERSION}_linux_amd64.tar.gz" "$project"
+            test "$(./"$project" --version)" = "$project v$VERSION"
+            rm "$project"
+          )
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: portfolio-release
+          path: ${{ runner.temp }}/release
+          if-no-files-found: error
+          retention-days: 7
+
+  compatibility:
+    if: github.repository == 'swapnesia/deployguard' || github.repository == 'swapnesia/flagcheck'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: go vet ./...
+      - run: go test ./...
+
+  publish:
+    if: needs.build.outputs.release == 'true'
+    needs: [build, compatibility]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: portfolio-release
+          path: ${{ runner.temp }}/release
+      - name: Verify and publish the release
+        env:
+          RELEASE_VERSION: ${{ needs.build.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
+          GH_HOST: github.com
+          GH_PROMPT_DISABLED: '1'
+        run: |
+          # No checkout or execution of project code in the privileged job.
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import subprocess
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          sha = os.environ["GITHUB_SHA"]
+          version = os.environ["RELEASE_VERSION"]
+          version_re = r"(?:0|[1-9][0-9]{0,3})\.(?:0|[1-9][0-9]{0,3})\.(?:0|[1-9][0-9]{0,3})"
+          if (
+              os.environ["GITHUB_EVENT_NAME"] != "push"
+              or os.environ["GITHUB_REF"] != "refs/heads/main"
+              or repo not in {"swapnesia/deployguard", "swapnesia/flagcheck"}
+              or not re.fullmatch(r"[0-9a-f]{40}", sha)
+              or not re.fullmatch(version_re, version)
+          ):
+              raise SystemExit("invalid publication context")
+          project = repo.split("/")[1]
+          tag = f"v{version}"
+          base = f"repos/{repo}"
+          directory = Path(os.environ["RUNNER_TEMP"]) / "release"
+          sums, note = "SHA256SUMS", "release-notes.txt"
+          payloads = {
+              f"{project}_{tag}_{system}_{arch}.{suffix}"
+              for system, arch, suffix in (
+                  ("linux", "amd64", "tar.gz"), ("linux", "arm64", "tar.gz"),
+                  ("darwin", "amd64", "tar.gz"), ("darwin", "arm64", "tar.gz"),
+                  ("windows", "amd64", "zip"),
+              )
+          }
+          if project == "flagcheck":
+              payloads.add(f"flagcheck-{version}.vsix")
+          files = payloads | {sums}
+          limit = 20 * 1024 * 1024
+          if {file.name for file in directory.iterdir()} != files | {note}:
+              raise SystemExit("unexpected release artifact entries")
+          for file in directory.iterdir():
+              if file.is_symlink() or not file.is_file() or not 0 < file.stat().st_size <= limit:
+                  raise SystemExit("invalid release asset")
+          body = (directory / note).read_text().strip()
+          if not 20 <= len(body) <= 2000 or any(not (c.isprintable() or c == "\n") or c in "<>@" for c in body):
+              raise SystemExit("invalid release notes")
+          def digest(file):
+              return hashlib.sha256((directory / file).read_bytes()).hexdigest()
+
+          expected = {f"{digest(f)}  {f}" for f in payloads}
+          lines = (directory / sums).read_text().splitlines()
+          if len(lines) != len(expected) or set(lines) != expected:
+              raise SystemExit("release checksum mismatch")
+
+          def api(route, method="GET", data=None, paginate=False):
+              args = ["gh", "api", "--hostname", "github.com", "--method", method, route]
+              if paginate:
+                  args += ["--paginate", "--slurp"]
+              if data is not None:
+                  args += ["--input", "-"]
+              return json.loads(subprocess.run(args, input=json.dumps(data) if data is not None else None,
+                                   text=True, stdout=subprocess.PIPE, check=True).stdout)
+
+          def main_still_current():
+              ref = api(f"{base}/git/ref/heads/main")
+              if ref["object"]["sha"] != sha:
+                  raise SystemExit("main moved; release request is stale")
+
+          def tag_matches():
+              return [r for r in api(f"{base}/git/matching-refs/tags/{tag}") if r["ref"] == f"refs/tags/{tag}"]
+
+          main_still_current()
+          releases = [r for page in api(f"{base}/releases?per_page=100", paginate=True) for r in page]
+          if any(r["tag_name"] == tag for r in releases) or tag_matches():
+              raise SystemExit("tag or release already exists; no changes made")
+          if any(re.fullmatch("v" + version_re, r["tag_name"])
+                 and tuple(map(int, r["tag_name"][1:].split("."))) >= tuple(map(int, version.split(".")))
+                 for r in releases):
+              raise SystemExit("release version is not newer than existing releases")
+
+          # Create an unpublished draft first. An interrupted upload never becomes public.
+          draft = api(f"{base}/releases", "POST", {"tag_name": tag, "target_commitish": sha,
+                        "name": tag, "body": body, "draft": True, "prerelease": False})
+          identity = draft["id"]
+          if type(identity) is not int or not draft["draft"] or draft["target_commitish"] != sha:
+              raise SystemExit("unexpected draft metadata")
+          subprocess.run(["gh", "release", "upload", tag, "--repo", repo,
+                          *(str(directory / file) for file in sorted(files))], check=True)
+          fresh = api(f"{base}/releases/{identity}")
+          uploaded = {item["name"]: item for item in fresh["assets"]}
+          if (not fresh["draft"] or fresh["tag_name"] != tag or fresh["target_commitish"] != sha
+              or set(uploaded) != files
+              or any(uploaded[f]["state"] != "uploaded" or uploaded[f]["digest"] != "sha256:" + digest(f)
+                     or uploaded[f]["size"] != (directory / f).stat().st_size for f in files)):
+              raise SystemExit("draft assets failed validation")
+          main_still_current()
+          if tag_matches():
+              raise SystemExit("tag appeared during staging; draft left unpublished")
+          published = api(f"{base}/releases/{identity}", "PATCH", {"draft": False})
+          refs = tag_matches()
+          if (published["draft"] or len(refs) != 1 or refs[0]["object"].get("type") != "commit"
+              or refs[0]["object"]["sha"] != sha):
+              raise SystemExit("publication requires manual verification")
+          print(published["html_url"])
+          PY

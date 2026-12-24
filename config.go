@@ -30,6 +30,14 @@ type metric struct {
 	Increase float64
 }
 
+func endpointURL(addr string) (*url.URL, error) {
+	u, err := url.Parse(addr)
+	if err != nil || u.Hostname() == "" || (u.Scheme != "http" && u.Scheme != "https") || u.User != nil {
+		return nil, errors.New("expected HTTP(S) endpoint without credentials")
+	}
+	return u, nil
+}
+
 func loadConfig(path string) (config, error) {
 	var c config
 	f, err := os.Open(path)
@@ -48,11 +56,11 @@ func loadConfig(path string) (config, error) {
 	if !regexp.MustCompile("^[a-zA-Z0-9][a-zA-Z0-9_.-]*$").MatchString(c.Service) || len(c.Metrics) == 0 {
 		return c, errors.New("provide a Compose service and at least one metric")
 	}
-	for _, addr := range []string{c.Health, c.Prometheus} {
-		u, err := url.Parse(addr)
-		if err != nil || u.Hostname() == "" || (u.Scheme != "http" && u.Scheme != "https") || u.User != nil {
-			return c, errors.New("expected HTTP(S) endpoints without credentials")
-		}
+	if _, err := endpointURL(c.Health); err != nil {
+		return c, fmt.Errorf("health: %w", err)
+	}
+	if _, err := prometheusURL(c.Prometheus, ""); err != nil {
+		return c, err
 	}
 	if c.Warmup < 0 || c.Interval <= 0 || c.Failures < 1 || c.Samples < c.Failures {
 		return c, errors.New("require warmup >= 0, interval > 0 and 1 <= failures <= samples")

@@ -23,7 +23,7 @@ for your system and compare its SHA-256 digest with `SHA256SUMS` before
 extracting the binary. Alternatively, build from source with Go 1.25+.
 
 ```sh
-git clone --branch v0.2.1 --depth 1 https://github.com/swapnesia/deployguard.git
+git clone --branch v0.2.2 --depth 1 https://github.com/swapnesia/deployguard.git
 cd deployguard
 go install .
 deployguard deploy --help
@@ -94,6 +94,12 @@ endpoint, and the expression or response shape for a query error. A missing
 value is omitted, never reported as zero. Relative increases are listed for
 reference and only evaluated during deployment against its baseline.
 Use `deploy --dry-run --image IMAGE` to also validate a candidate.
+
+The Prometheus URL is a base endpoint. Prefixes such as
+`https://metrics.example.com/prometheus` and proxy query parameters are
+preserved when calling `/api/v1/query`. The configured PromQL replaces any
+`query` parameter in the base URL. Malformed parameters, fragments and a
+fixed `time` parameter are rejected before a Docker check or rollout.
 
 ## Deploy a service
 
